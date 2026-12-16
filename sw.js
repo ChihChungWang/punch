@@ -1,5 +1,5 @@
 // 離線也能開：先用快取畫面，背景更新，下次開啟就是新版。
-const V = 'punch-v3';
+const V = 'punch-v4';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
