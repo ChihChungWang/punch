@@ -138,6 +138,21 @@ function overtime(r) {
   return {start, end: r.cout, hours: Math.round((r.cout - start) / 60 * 100) / 100};
 }
 
+// 加班費(勞基法)：工作日前 2h ×4/3、之後 ×5/3；休息日前 2h ×4/3、3～8h ×5/3、9h 起 ×8/3
+function otPay(r, ot, rate) {
+  if (!ot || !rate) return 0;
+  const tiers = isRest(r) ? [[2, 4 / 3], [6, 5 / 3], [Infinity, 8 / 3]] : [[2, 4 / 3], [Infinity, 5 / 3]];
+  let left = ot.hours, pay = 0;
+  for (const [len, k] of tiers) { const x = Math.min(left, len); pay += x * rate * k; left -= x; if (left <= 0) break; }
+  return Math.round(pay);
+}
+async function hourly() {
+  const w = await kvGet('wage', null);
+  if (!w || !w.value) return 0;
+  return w.mode === 'hour' ? w.value : w.value / 240;
+}
+const money = n => n.toLocaleString('zh-TW');
+
 function summary(days, park) {
   let total = 0; const rows = [], missing = [];
   for (const r of days) {
@@ -253,7 +268,9 @@ async function viewDay(day) {
   else h += `<div class="btns" style="margin-bottom:12px"><button class="btn" data-act="today">回到今天</button></div>`;
 
   let otHtml;
-  if (ot) otHtml = `<div class="ot"><b>${num(ot.hours)}</b>小時<span>${hhmm(ot.start)}–${hhmm(ot.end)}${r.claim != null ? '・手動填' : ''}</span></div>`;
+  const rate = await hourly();
+  if (ot) otHtml = `<div class="ot"><b>${num(ot.hours)}</b>小時<span>${hhmm(ot.start)}–${hhmm(ot.end)}${r.claim != null ? '・手動填' : ''}</span></div>` +
+    (rate ? `<div>加班費約 <b>${money(otPay(r, ot, rate))}</b> 元<span class="muted">　${rest ? '假日' : '工作日'}費率</span></div>` : '<button class="link" data-act="tab" data-tab="set">填月薪後自動算加班費</button>');
   else if (rest && r.cout != null && r.cin == null) otHtml = `<div class="warn">⚠️ 假日要有上班時間才算得出加班</div>`;
   else if (r.cout != null) otHtml = `<div class="muted">沒有加班</div>`;
   else otHtml = `<div class="muted">打下班卡後自動計算</div>`;
@@ -303,8 +320,10 @@ async function viewMonth(month) {
     <div class="title">${y} 年 ${+m} 月</div>
     <button class="nav" data-act="mgo" data-k="1" ${month >= today().slice(0, 7) ? 'style="visibility:hidden"' : ''}>▶</button></div>`;
   const pct = Math.min(100, s.hours / CAP * 100);
+  const rate = await hourly(), payTotal = s.rows.reduce((a, [r, ot]) => a + otPay(r, ot, rate), 0);
   h += `<div class="card"><div class="ot"><b>${num(s.hours)}</b>小時<span>上限 ${CAP} 小時</span></div>
     <div class="bar ${s.hours > CAP ? 'over' : ''}"><div style="width:${pct}%"></div></div>
+    ${rate ? `<div>加班費約 <b>${money(payTotal)}</b> 元</div>` : ''}
     <div>報帳 <b>${s.parkTotal}</b> 元<span class="muted">　${park.length} 筆，發票照片 ${s.receipts} 張</span></div>
     ${s.byCat.length ? `<div class="muted">${s.byCat.map(([c, n, amt]) => `${esc(c)} ${amt} 元（${n}）`).join('・')}</div>` : ''}`;
   const warns = [];
@@ -336,12 +355,18 @@ async function viewMonth(month) {
 
 async function viewSet() {
   const pl = await places(), tg = await tags(), gps = await kvGet('gps', true), last = await kvGet('lastBackup', '');
+  const w = await kvGet('wage', {mode: 'month', value: 0}), rate = await hourly();
   const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
   return `<div class="top"><span></span><div class="title">設定</div><span></span></div>
   <div class="card"><h3>備份</h3>
     <div class="muted">資料只存在這支手機。換手機、刪掉 App 前一定要先備份。備份檔可存到「檔案」或 iCloud。</div>
     <div class="muted">上次備份：${last ? last.slice(0, 10) : '沒有'}　${persisted ? '' : '（系統未保證長期保存，請定期備份）'}</div>
     <div class="btns" style="margin-top:10px"><button class="btn primary" data-act="backup">💾 備份</button><button class="btn" data-act="restore">還原備份</button></div></div>
+  <div class="card"><h3>加班費計算</h3>
+    <div class="row" style="border:0"><div class="seg"><button data-act="wagemode" data-v="month" class="${w.mode !== 'hour' ? 'on' : ''}">填月薪</button><button data-act="wagemode" data-v="hour" class="${w.mode === 'hour' ? 'on' : ''}">填時薪</button></div>
+      <input type="number" inputmode="numeric" data-act="wage" placeholder="${w.mode === 'hour' ? '時薪' : '月薪'}" value="${w.value || ''}"></div>
+    <div class="muted">${rate ? `時薪 ${Math.round(rate * 100) / 100} 元${w.mode !== 'hour' ? '（月薪 ÷ 240）' : ''}` : '還沒填，填了之後今天頁和本月會顯示加班費。'}</div>
+    <div class="muted" style="margin-top:6px">依勞基法：工作日前 2 小時 ×1⅓、之後 ×1⅔；假日（休息日）前 2 小時 ×1⅓、第 3～8 小時 ×1⅔、第 9 小時起 ×2⅔。國定假日、例假日或公司另有規定時，以公司核發為準。</div></div>
   <div class="card"><h3>打卡自動判斷地點（GPS）</h3>
     <div class="seg"><button data-act="gps" data-v="1" class="${gps ? 'on' : ''}">開</button><button data-act="gps" data-v="0" class="${gps ? '' : 'on'}">關</button></div>
     <div class="muted" style="margin-top:6px">第一次在某個地點打卡時點一下地點，之後在 ${NEAR_KM} 公里內打卡就自動帶入。</div></div>
@@ -525,7 +550,7 @@ async function exportMonth(month) {
   if (!days.length && !park.length) return toast(`${month} 沒有紀錄`);
   toast('產生檔案中…', 8000);
   const dm = Object.fromEntries(days.map(r => [r.day, r]));
-  const exps = numbered(park);
+  const exps = numbered(park), rate = await hourly();
   const all = [...new Set(days.map(r => r.day).concat(park.map(p => p.day)))].sort();
   const log = [], otl = [], pr = [];
   for (const day of all) {
@@ -538,7 +563,7 @@ async function exportMonth(month) {
       const ot = overtime(r);
       if (ot) {
         put('加班', '', num(ot.hours) + 'h', '', r.otNote || '');
-        otl.push([day, hhmm(ot.start), addDays(day, Math.floor(ot.end / 1440)), hm(ot.end), ot.hours, r.otNote || r.note]);
+        otl.push([day, hhmm(ot.start), addDays(day, Math.floor(ot.end / 1440)), hm(ot.end), ot.hours, isRest(r) ? '假日' : '工作日', rate ? otPay(r, ot, rate) : '', r.otNote || r.note]);
       }
     }
     for (const p of exps.filter(p => p.day === day)) {
@@ -547,11 +572,11 @@ async function exportMonth(month) {
     }
   }
   log.push(['合計', '', '', '', num(s.hours) + 'h', s.parkTotal, '']);
-  otl.push(['合計', '', '', '', s.hours, '']);
+  otl.push(['合計', '', '', '', s.hours, '', rate ? s.rows.reduce((a, [r, ot]) => a + otPay(r, ot, rate), 0) : '', '']);
   pr.push(['合計', '', '', s.parkTotal, '', '', `發票 ${exps.filter(p => p.file).length} 張`]);
   const sheets = [
     [`${month} 工作日誌`, [['日期', '星期', '類別', '地點', '加班時間', '金額(NT$)', '備註'], ...log]],
-    ['加班清單', [['開始日期', '開始時間', '結束日期', '結束時間', '時數', '加班原因'], ...otl]],
+    ['加班清單', [['開始日期', '開始時間', '結束日期', '結束時間', '時數', '日別', '加班費(估,NT$)', '加班原因'], ...otl]],
     ['報帳明細', [['編號', '日期', '類別', '金額(NT$)', '說明', '地點', '發票檔名'], ...pr]],
     ['報帳彙總', [['類別', '筆數', '金額(NT$)'], ...s.byCat, ['合計', park.length, s.parkTotal]]]];
   const out = [new File([xlsx(sheets)], `${month}-報帳與加班.xlsx`, {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})];
@@ -734,6 +759,7 @@ document.addEventListener('click', async e => {
     if (a === 'backup') return backup();
     if (a === 'restore') return $('#restore').click();
     if (a === 'gps') { await kvSet('gps', d.v === '1'); return render(); }
+    if (a === 'wagemode') { const w = await kvGet('wage', {mode: 'month', value: 0}); if (w.mode !== d.v) { w.mode = d.v; w.value = 0; await kvSet('wage', w); } return render(); }
     if (a === 'delopt') { if (!confirm(`刪除選項「${d.v}」？（已記錄的資料不受影響）`)) return; await kvSet(d.k, (await kvGet(d.k, [])).filter(x => x.name !== d.v)); return render(); }
   } catch (err) {
     console.error(err);
@@ -746,6 +772,7 @@ document.addEventListener('change', async e => {
   try {
     if (a === 'time') return setTime(t.dataset.f, t.value);
     if (a === 'pick' && t.value) { S.day = t.value; S.showClaim = false; return render(); }
+    if (a === 'wage') { const w = await kvGet('wage', {mode: 'month', value: 0}); w.value = Math.max(0, parseFloat(t.value) || 0); await kvSet('wage', w); return render(); }
     if (a === 'claim') { const v = t.value.trim(); return update(r => { r.claim = v === '' ? null : Math.max(0, Math.min(24, parseFloat(v))); }); }
     if (t.id === 'photo' && t.files[0]) {
       const target = parkTarget || {day: S.day};
