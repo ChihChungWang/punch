@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="打卡">
+<meta name="theme-color" content="#f2f2f7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>打卡紀錄</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--fg:#1c1c1e;--sub:#6e6e73;--line:#e5e5ea;--blue:#1677ff;--green:#1f9d55;--red:#e5484d;--amber:#b7791f;--chip:#eef0f4}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--sub:#98989d;--line:#2c2c2e;--chip:#2c2c2e;--amber:#f0b429}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit;color:inherit}
+main{max-width:560px;margin:0 auto;padding:8px 14px 20px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 0 10px}
+.top .nav{width:44px;height:44px;border-radius:22px;font-size:20px;color:var(--blue)}
+.top .title{position:relative;text-align:center;font-weight:700;font-size:19px}
+.top .title small{display:block;font-weight:400;font-size:13px;color:var(--sub)}
+.top .title input{position:absolute;inset:0;opacity:0;width:100%}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--sub)}
+.punch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.big{border-radius:18px;padding:18px 8px;color:#fff;font-size:22px;font-weight:700}
+.big small{display:block;font-size:14px;font-weight:400;opacity:.9;margin-top:2px}
+.big.in{background:var(--green)}.big.out{background:var(--red)}
+.big:active{transform:scale(.97)}
+.row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{color:var(--sub)}
+.row input[type=time],.row input[type=number]{border:1px solid var(--line);border-radius:9px;padding:6px 10px;background:var(--bg);min-width:120px;text-align:center}
+.next{font-size:12px;color:var(--amber);margin-left:6px}
+.ot{font-size:15px}.ot b{font-size:30px;margin-right:4px}.ot span{color:var(--sub);margin-left:8px}
+.warn{color:var(--amber);font-size:14px}
+.seg{display:inline-flex;background:var(--chip);border-radius:9px;padding:2px}
+.seg button{padding:5px 14px;border-radius:7px;font-size:14px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--chip);border-radius:18px;padding:7px 13px;font-size:15px}
+.chip.on{background:var(--blue);color:#fff}
+.chip.add{color:var(--blue)}
+.chip.x{padding-right:8px}.chip.x i{font-style:normal;color:var(--sub);margin-left:6px}
+.link{color:var(--blue);font-size:14px;padding:4px 0}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1;background:var(--chip);border-radius:11px;padding:11px;font-size:15px;font-weight:600;color:var(--blue);min-width:130px}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.danger{color:var(--red)}
+.park{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.park:first-child{border-top:0}
+.muted{color:var(--sub);font-size:14px}
+.bar{height:8px;background:var(--chip);border-radius:4px;overflow:hidden;margin:6px 0 10px}
+.bar div{height:100%;background:var(--blue)}
+.bar.over div{background:var(--red)}
+.day{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+.day .d{font-weight:600}.day .d em{font-style:normal;font-weight:400;color:var(--sub);margin-left:8px}
+.day .r{color:var(--sub);font-size:14px}
+.day .h{float:right;font-weight:700}
+.rest{color:var(--red)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;padding:8px 0 6px;font-size:12px;color:var(--sub)}
+.tabs button b{display:block;font-size:21px;line-height:1.2}
+.tabs button.on{color:var(--blue)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-150%);background:rgba(30,30,30,.92);color:#fff;padding:11px 18px;border-radius:14px;font-size:15px;transition:transform .25s;z-index:30;max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end}
+.sheet{background:var(--card);width:100%;max-width:560px;margin:0 auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.sheet .amt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.sheet .amt button{background:var(--chip);border-radius:11px;padding:13px;font-size:17px;font-weight:600}
+.sheet input[type=number],.sheet input[type=text]{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;font-size:18px;background:var(--bg);margin-bottom:12px}
+.sheet img{max-width:100%;max-height:50vh;display:block;margin:0 auto 12px;border-radius:8px}
+.hide{display:none}
+.park{gap:10px;cursor:pointer}
+.mini{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none}
+.mini.none{display:flex;align-items:center;justify-content:center;background:var(--chip);font-size:10px;color:var(--sub)}
+.grow{flex:1}
+ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:3px 0}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<nav class="tabs">
+  <button data-act="tab" data-tab="day" class="on"><b>🕘</b>今天</button>
+  <button data-act="tab" data-tab="month"><b>📋</b>本月</button>
+  <button data-act="tab" data-tab="set"><b>⚙️</b>設定</button>
+</nav>
+<div id="toast"></div>
+<input type="file" id="photo" accept="image/*" class="hide"><input type="file" id="restore" accept=".json,application/json" class="hide">
+<script>
+'use strict';
+// ================= 規則(與原 TG 機器人相同) =================
+// 照打卡算、不扣休息、不取整；手動填的時數優先；工作日 18:00 起算、假日從上班起算。
+const OT_START = 18 * 60, CAP = 46, NEAR_KM = 1.5;
+const AMOUNTS = [30, 50, 60, 100, 150, 200];
+const CATS = ['停車', '油資', '過路費', '餐費', '交通', '住宿', '其他'];
+const catOf = p => p.cat || '停車';             // 舊紀錄只有停車費
+const OFFICE_WORDS = ['辦公室', '中華路', '公司'];
+const DEF_PLACES = ['高雄港', '安平港', '布袋港', '澎湖港', '中華路辦公室', '工務所'];
+const DEF_TAGS = ['單機測試', '系統測試', '燈盤故障查修', '缺失改善', '會議', '報告製作', '程式coding', '現場施工', '資料整理'];
+const WEEK = '日一二三四五六';
+
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return iso(d); };
+const wk = s => WEEK[parseDay(s).getDay()];
+const label = s => `${+s.slice(5, 7)}/${+s.slice(8)}（${wk(s)}）`;
+const today = () => iso(new Date());
+const hm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+const hhmm = m => m == null ? '—' : hm(m) + (m >= 1440 ? '(隔天)' : '');
+const num = h => String(Math.round(h * 100) / 100);
+const shiftMonth = (m, k) => { let [y, mo] = m.split('-').map(Number); const t = y * 12 + mo - 1 + k; return Math.floor(t / 12) + '-' + pad(t % 12 + 1); };
+
+function isRest(r) {
+  if (r.holiday != null) return !!r.holiday;
+  const w = parseDay(r.day).getDay();
+  return w === 0 || w === 6;
+}
+
+function overtime(r) {
+  let start = isRest(r) ? r.cin : (r.cin == null || r.cin < OT_START ? OT_START : r.cin);
+  if (r.claim != null) {
+    if (r.claim <= 0) return null;
+    if (start == null) start = 9 * 60;              // 假日沒打上班卻直接填時數
+    return {start, end: start + Math.round(r.claim * 60), hours: r.claim};
+  }
+  if (start == null || r.cout == null || r.cout <= start) return null;
+  return {start, end: r.cout, hours: Math.round((r.cout - start) / 60 * 100) / 100};
+}
+
+function summary(days, park) {
+  let total = 0; const rows = [], missing = [];
+  for (const r of days) {
+    const ot = overtime(r);
+    if (ot) { rows.push([r, ot]); total += ot.hours; }
+    if (r.day === today()) continue;                  // 今天還在上班中，不算少打卡
+    if (!ot && ((r.cin != null && r.cout == null) || (isRest(r) && r.cout != null && r.cin == null))) missing.push(r.day);
+  }
+  return {rows, hours: Math.round(total * 100) / 100, missing, park,
+    parkTotal: park.reduce((a, p) => a + (p.amount || 0), 0),
+    byCat: CATS.concat([...new Set(park.map(catOf))].filter(c => !CATS.includes(c)))
+      .map(c => { const ps = park.filter(p => catOf(p) === c); return [c, ps.length, ps.reduce((a, p) => a + (p.amount || 0), 0)]; })
+      .filter(x => x[1]),
+    noAmount: park.filter(p => p.amount == null).length,
+    receipts: park.filter(p => p.photo).length};
+}
+
+// ================= 資料庫(存在手機裡) =================
+let DB;
+function openDB() {
+  return new Promise((ok, no) => {
+    const q = indexedDB.open('punch', 3);
+    q.onupgradeneeded = e => {
+      const d = q.result;
+      if (e.oldVersion < 1) {
+        d.createObjectStore('days', {keyPath: 'day'});
+        d.createObjectStore('parking', {keyPath: 'id', autoIncrement: true});
+        d.createObjectStore('kv', {keyPath: 'k'});
+      }
+    };
+    q.onsuccess = () => ok(q.result);
+    q.onerror = () => no(q.error);
+  });
+}
+function tx(store, mode, fn) {
+  return new Promise((ok, no) => {
+    const t = DB.transaction(store, mode);
+    const req = fn(t.objectStore(store));
+    t.oncomplete = () => ok(req ? req.result : undefined);
+    t.onerror = t.onabort = () => no(t.error);
+  });
+}
+const dbGet = (s, k) => tx(s, 'readonly', o => o.get(k));
+const dbAll = s => tx(s, 'readonly', o => o.getAll());
+const dbPut = (s, v) => tx(s, 'readwrite', o => o.put(v));
+const dbDel = (s, k) => tx(s, 'readwrite', o => o.delete(k));
+const kvGet = async (k, def) => { const r = await dbGet('kv', k); return r ? r.v : def; };
+const kvSet = (k, v) => dbPut('kv', {k, v});
+
+const blank = day => ({day, cin: null, cout: null, place: '', note: '', otNote: '', holiday: null, claim: null});
+const getDay = async day => Object.assign(blank(day), await dbGet('days', day));
+const saveDay = rec => dbPut('days', rec);
+const monthDays = async m => (await dbAll('days')).filter(r => r.day.startsWith(m)).sort((a, b) => a.day < b.day ? -1 : 1);
+const monthPark = async m => (await dbAll('parking')).filter(p => p.day.startsWith(m)).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.id - b.id);
+const dayPark = async d => (await dbAll('parking')).filter(p => p.day === d).sort((a, b) => a.id - b.id);
+let urls = [];
+const imgUrl = buf => { const u = URL.createObjectURL(new Blob([buf], {type: 'image/jpeg'})); urls.push(u); return u; };
+
+async function places() { return (await kvGet('places', [])).sort((a, b) => (b.used || '').localeCompare(a.used || '')); }
+async function tags() { return (await kvGet('tags', [])).sort((a, b) => (b.used || '').localeCompare(a.used || '')); }
+async function touch(key, name, extra) {
+  const list = await kvGet(key, []);
+  let it = list.find(x => x.name === name);
+  if (!it) { it = {name, used: '', coords: []}; list.push(it); }
+  it.used = new Date().toISOString();
+  if (extra) { it.coords = (it.coords || []).concat([extra]).slice(-10); }
+  await kvSet(key, list);
+}
+async function nearest(lat, lon) {
+  let best = null;
+  for (const p of await kvGet('places', [])) for (const [a, b] of (p.coords || [])) {
+    const dx = (b - lon) * 111.32 * Math.cos(lat * Math.PI / 180), dy = (a - lat) * 110.57;
+    const km = Math.hypot(dx, dy);
+    if (km <= NEAR_KM && (!best || km < best[1])) best = [p.name, km];
+  }
+  return best && best[0];
+}
+async function lastBefore(day, field) {
+  const all = (await dbAll('days')).filter(r => r.day < day && r[field]).sort((a, b) => a.day < b.day ? 1 : -1);
+  return all.length ? all[0][field] : '';
+}
+
+// ================= 畫面狀態 =================
+const S = {tab: 'day', day: today(), month: today().slice(0, 7), showClaim: false};
+let pendingFix = null;              // 打卡時抓到、還不認得的位置
+let parkTarget = null;              // 停車輸入視窗對應的 {day, id, photo}
+
+function toast(msg, ms = 2600) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+async function render() {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  const v = $('#view');
+  const old = urls; urls = [];
+  setTimeout(() => old.forEach(u => URL.revokeObjectURL(u)), 1000);
+  if (S.tab === 'day') v.innerHTML = await viewDay(S.day);
+  else if (S.tab === 'month') v.innerHTML = await viewMonth(S.month);
+  else v.innerHTML = await viewSet();
+}
+
+async function viewDay(day) {
+  const r = await getDay(day), ot = overtime(r), rest = isRest(r), isToday = day === today();
+  const pl = await places(), tg = await tags(), parks = await dayPark(day);
+  let h = `<div class="top"><button class="nav" data-act="go" data-k="-1">◀</button>
+    <div class="title">${label(day)}<small>${isToday ? '今天' : '點這裡選日期'}・${rest ? '假日' : '工作日'}</small>
+    <input type="date" data-act="pick" value="${day}"></div>
+    <button class="nav" data-act="go" data-k="1">▶</button></div>`;
+  if (isToday) h += `<div class="punch">
+    <button class="big in" data-act="punch" data-kind="in">上班<small>${r.cin != null ? '已打 ' + hhmm(r.cin) : '點一下打卡'}</small></button>
+    <button class="big out" data-act="punch" data-kind="out">下班<small>${r.cout != null ? '已打 ' + hhmm(r.cout) : '點一下打卡'}</small></button></div>`;
+  else h += `<div class="btns" style="margin-bottom:12px"><button class="btn" data-act="today">回到今天</button></div>`;
+
+  let otHtml;
+  if (ot) otHtml = `<div class="ot"><b>${num(ot.hours)}</b>小時<span>${hhmm(ot.start)}–${hhmm(ot.end)}${r.claim != null ? '・手動填' : ''}</span></div>`;
+  else if (rest && r.cout != null && r.cin == null) otHtml = `<div class="warn">⚠️ 假日要有上班時間才算得出加班</div>`;
+  else if (r.cout != null) otHtml = `<div class="muted">沒有加班</div>`;
+  else otHtml = `<div class="muted">打下班卡後自動計算</div>`;
+  const claimOpen = S.showClaim || r.claim != null;
+  h += `<div class="card">
+    <div class="row"><label>上班</label><input type="time" data-act="time" data-f="cin" value="${r.cin != null ? hm(r.cin) : ''}"></div>
+    <div class="row"><label>下班${r.cout >= 1440 ? '<span class="next">隔天</span>' : ''}</label><input type="time" data-act="time" data-f="cout" value="${r.cout != null ? hm(r.cout) : ''}"></div>
+    <div class="row"><label>日別</label><div class="seg"><button data-act="rest" data-v="0" class="${rest ? '' : 'on'}">工作日</button><button data-act="rest" data-v="1" class="${rest ? 'on' : ''}">假日</button></div></div>
+    <div class="row" style="display:block"><label>加班</label>${otHtml}
+      ${claimOpen ? `<div class="row" style="border:0;padding-bottom:0"><label>手動填時數</label><input type="number" inputmode="decimal" step="0.25" min="0" max="24" data-act="claim" placeholder="照打卡算" value="${r.claim ?? ''}"></div>
+        ${r.claim != null ? '<button class="link" data-act="unclaim">改回照打卡時間算</button>' : ''}`
+      : '<button class="link" data-act="showclaim">手動填時數</button>'}</div></div>`;
+
+  h += `<div class="card"><h3>地點</h3><div class="chips">` +
+    pl.map(p => `<button class="chip ${p.name === r.place ? 'on' : ''}" data-act="place" data-v="${esc(p.name)}">${esc(p.name)}</button>`).join('') +
+    `<button class="chip add" data-act="addplace">＋新增</button></div></div>`;
+
+  const names = tg.map(t => t.name);
+  const tagCard = (title, f) => {
+    const its = r[f] ? r[f].split('、').filter(Boolean) : [];
+    return `<div class="card"><h3>${title}（可複選）</h3><div class="chips">` +
+      names.concat(its.filter(i => !names.includes(i))).map(n => `<button class="chip ${its.includes(n) ? 'on' : ''}" data-act="tag" data-f="${f}" data-v="${esc(n)}">${esc(n)}</button>`).join('') +
+      `<button class="chip add" data-act="addtag" data-f="${f}">＋自己打</button></div>` +
+      (its.length ? `<div class="muted" style="margin-top:8px">${esc(r[f])}　<button class="link" data-act="cleartag" data-f="${f}">清除</button></div>` : '') + `</div>`;
+  };
+  h += tagCard('工作內容', 'note') + tagCard('加班內容', 'otNote');
+
+
+  h += `<div class="card"><h3>報帳（發票／收據）</h3>` +
+    parks.map(p => `<div class="park" data-act="editpark" data-id="${p.id}">
+      ${p.photo ? `<img class="mini" src="${imgUrl(p.photo)}" alt="發票">` : '<span class="mini none">無照片</span>'}
+      <span class="grow"><b>${esc(catOf(p))}</b>　${p.amount != null ? p.amount + ' 元' : '<span class="warn">金額未填</span>'}${p.memo ? `<br><span class="muted">${esc(p.memo)}</span>` : ''}</span>
+      <span class="link">修改</span></div>`).join('') +
+    `<div class="btns" style="margin-top:${parks.length ? 10 : 0}px"><button class="btn primary" data-act="snap">📷 拍發票</button><button class="btn" data-act="parkonly">沒發票，手動記</button></div></div>`;
+
+  if (r.cin != null || r.cout != null || r.place || r.note || r.otNote || r.claim != null)
+    h += `<div class="btns"><button class="btn danger" data-act="delday">刪除這天的打卡紀錄</button></div>`;
+  return h;
+}
+
+async function viewMonth(month) {
+  const days = await monthDays(month), park = await monthPark(month), s = summary(days, park);
+  const dm = Object.fromEntries(days.map(r => [r.day, r]));
+  const all = [...new Set(days.map(r => r.day).concat(park.map(p => p.day)))].sort().reverse();
+  const [y, m] = month.split('-');
+  let h = `<div class="top"><button class="nav" data-act="mgo" data-k="-1">◀</button>
+    <div class="title">${y} 年 ${+m} 月</div>
+    <button class="nav" data-act="mgo" data-k="1" ${month >= today().slice(0, 7) ? 'style="visibility:hidden"' : ''}>▶</button></div>`;
+  const pct = Math.min(100, s.hours / CAP * 100);
+  h += `<div class="card"><div class="ot"><b>${num(s.hours)}</b>小時<span>上限 ${CAP} 小時</span></div>
+    <div class="bar ${s.hours > CAP ? 'over' : ''}"><div style="width:${pct}%"></div></div>
+    <div>報帳 <b>${s.parkTotal}</b> 元<span class="muted">　${park.length} 筆，發票照片 ${s.receipts} 張</span></div>
+    ${s.byCat.length ? `<div class="muted">${s.byCat.map(([c, n, amt]) => `${esc(c)} ${amt} 元（${n}）`).join('・')}</div>` : ''}`;
+  const warns = [];
+  if (s.hours > CAP) warns.push(`超過 ${CAP} 小時上限`);
+  if (s.missing.length) warns.push('少打卡：' + s.missing.map(d => d.slice(5).replace('-', '/')).join('、'));
+  if (s.noAmount) warns.push(`有 ${s.noAmount} 筆報帳沒填金額`);
+  const noNote = s.rows.filter(([r]) => !r.otNote && !r.note).map(([r]) => r.day.slice(5).replace('-', '/'));
+  if (noNote.length) warns.push('加班沒填內容：' + noNote.join('、'));
+  if (warns.length) h += `<div class="warn" style="margin-top:8px">${warns.map(w => '⚠️ ' + esc(w)).join('<br>')}</div>`;
+  const done = await kvGet('claimed-' + month, '');
+  h += `<div class="btns" style="margin-top:12px"><button class="btn primary" data-act="export">📤 匯出報帳資料</button>
+    ${s.receipts ? '<button class="btn" data-act="a4">🧾 發票 A4（PDF）</button>' : ''}</div>
+    <div class="muted" style="margin-top:8px">匯出：Excel（工作日誌、加班清單、報帳明細、彙總）${s.receipts ? '＋發票 A4 PDF＋發票原圖' : ''}</div>
+    <div style="margin-top:8px">${done ? `✅ ${+done.slice(5, 7)}/${+done.slice(8, 10)} 已報帳　<button class="link" data-act="claimed" data-v="0">取消標記</button>` : '<button class="link" data-act="claimed" data-v="1">報完了，標記這個月已報帳</button>'}</div></div>`;
+  const last = await kvGet('lastBackup', '');
+  if (!last || (Date.now() - new Date(last)) > 30 * 864e5)
+    h += `<div class="card warn">💾 ${last ? '已經超過 30 天沒備份' : '還沒有備份過'}，資料只存在這支手機。<button class="link" data-act="backup">現在備份</button></div>`;
+  h += `<div class="card">` + (all.length ? all.map(day => {
+    const r = dm[day], ot = r && overtime(r), ps = park.filter(p => p.day === day);
+    const fee = ps.reduce((a, p) => a + (p.amount || 0), 0);
+    const flag = s.missing.includes(day) ? ' <span class="warn">少打卡</span>' : '';
+    return `<button class="day" data-act="open" data-day="${day}">
+      ${ot ? `<span class="h">${num(ot.hours)}h</span>` : ''}
+      <div class="d ${r && isRest(r) ? 'rest' : ''}">${label(day)}<em>${esc(r ? r.place : '')}</em>${flag}</div>
+      <div class="r">${r && (r.cin != null || r.cout != null) ? hhmm(r.cin) + '–' + hhmm(r.cout) : ''}${ps.length ? '　🧾' + fee + '元' : ''}${r && r.note ? '　' + esc(r.note) : ''}${r && r.otNote ? '　加班：' + esc(r.otNote) : ''}</div></button>`;
+  }).join('') : '<div class="muted">這個月還沒有紀錄。</div>') + `</div>`;
+  return h;
+}
+
+async function viewSet() {
+  const pl = await places(), tg = await tags(), gps = await kvGet('gps', true), last = await kvGet('lastBackup', '');
+  const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
+  return `<div class="top"><span></span><div class="title">設定</div><span></span></div>
+  <div class="card"><h3>備份</h3>
+    <div class="muted">資料只存在這支手機。換手機、刪掉 App 前一定要先備份。備份檔可存到「檔案」或 iCloud。</div>
+    <div class="muted">上次備份：${last ? last.slice(0, 10) : '沒有'}　${persisted ? '' : '（系統未保證長期保存，請定期備份）'}</div>
+    <div class="btns" style="margin-top:10px"><button class="btn primary" data-act="backup">💾 備份</button><button class="btn" data-act="restore">還原備份</button></div></div>
+  <div class="card"><h3>打卡自動判斷地點（GPS）</h3>
+    <div class="seg"><button data-act="gps" data-v="1" class="${gps ? 'on' : ''}">開</button><button data-act="gps" data-v="0" class="${gps ? '' : 'on'}">關</button></div>
+    <div class="muted" style="margin-top:6px">第一次在某個地點打卡時點一下地點，之後在 ${NEAR_KM} 公里內打卡就自動帶入。</div></div>
+  <div class="card"><h3>地點選項（點 ✕ 刪除）</h3><div class="chips">${pl.map(p => `<button class="chip x" data-act="delopt" data-k="places" data-v="${esc(p.name)}">${esc(p.name)}<i>✕</i></button>`).join('')}</div></div>
+  <div class="card"><h3>內容選項（工作、加班共用，點 ✕ 刪除）</h3><div class="chips">${tg.map(t => `<button class="chip x" data-act="delopt" data-k="tags" data-v="${esc(t.name)}">${esc(t.name)}<i>✕</i></button>`).join('')}</div></div>
+  <div class="card"><h3>打卡提醒（用 iPhone「捷徑」設定，只要設一次）</h3>
+    <div class="muted">網頁 App 不能自己跳通知，改用 iPhone 內建的「捷徑」App。每一種提醒都是：打開「捷徑」→ 下方「自動化」→ 右上「＋」→ 照下面選 → 選「立即執行」→ 下一步 → 加入動作「顯示通知」→ 打提醒文字 → 完成。</div>
+    <ol class="steps muted">
+      <li><b>早上上班</b>：選「特定時間」→ 例如 07:40，「每週」只勾一～五 → 通知文字「記得打上班卡」</li>
+      <li><b>到家</b>：選「抵達」→ 位置選你家（地址或在地圖上點）→ 通知文字「到家了，記得打下班卡」</li>
+      <li><b>晚上 9 點</b>（萬一忘了）：選「特定時間」→ 21:00、每天 → 通知文字「確認今天打卡和加班內容」</li>
+    </ol>
+    <div class="muted">「抵達」第一次會要求定位權限，請選「永遠允許」，不然到家不會觸發。</div></div>
+  <div class="card muted">打卡紀錄 v1・規則：照打卡算、不扣休息、不取整；手動填的時數優先；工作日 18:00 起算、假日從上班起算；凌晨 6 點前下班且當天沒打上班，算前一天。</div>`;
+}
+
+// ================= 動作 =================
+async function punch(kind) {
+  const t = new Date();
+  let day = iso(t), m = t.getHours() * 60 + t.getMinutes();
+  let r = await getDay(day);
+  if (kind === 'out' && m < 360 && r.cin == null) { day = addDays(day, -1); m += 1440; r = await getDay(day); }
+  const f = kind === 'in' ? 'cin' : 'cout', word = kind === 'in' ? '上班' : '下班';
+  if (r[f] != null && r[f] !== m && !confirm(`${label(day)} 已經打過${word} ${hhmm(r[f])}，要改成 ${hhmm(m)}？`)) return;
+  r[f] = m;
+  if (!r.place) r.place = await lastBefore(day, 'place');
+  if (!r.note && kind === 'in') r.note = await lastBefore(day, 'note');
+  await saveDay(r);
+  S.day = day; S.tab = 'day';
+  const ot = overtime(r);
+  toast(`✅ ${word} ${hhmm(m)}${kind === 'out' ? (ot ? `，加班 ${num(ot.hours)}h` : '，沒有加班') : ''}`);
+  await render();
+  if (!(await kvGet('gps', true)) || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const fix = [pos.coords.latitude, pos.coords.longitude];
+    const name = await nearest(...fix);
+    const rec = await getDay(day);
+    if (name) {
+      if (rec.place !== name) { rec.place = name; await saveDay(rec); await touch('places', name); toast(`📍 判斷在「${name}」`); render(); }
+    } else {
+      pendingFix = {day, fix, at: Date.now()};
+      toast('📍 這個位置還不認得，點一下地點，下次就會自動帶入', 4000);
+    }
+  }, () => {}, {enableHighAccuracy: true, timeout: 10000, maximumAge: 120000});
+}
+
+async function update(fn) { const r = await getDay(S.day); await fn(r); await saveDay(r); await render(); }
+
+async function setTime(f, val) {
+  await update(r => {
+    if (!val) { r[f] = null; return; }
+    const [hh, mm] = val.split(':').map(Number);
+    let m = hh * 60 + mm;
+    if (f === 'cout' && ((r.cin != null && m <= r.cin) || (r.cin == null && m < 360))) m += 1440;   // 早於上班＝隔天
+    if (f === 'cin' && r.cout != null && r.cout >= 1440 && r.cout - 1440 > m) r.cout -= 1440;      // 改上班後重新判斷是否隔天
+    if (f === 'cin' && r.cout != null && r.cout < 1440 && r.cout <= m) r.cout += 1440;
+    r[f] = m;
+  });
+}
+
+function sheet(html) {
+  const bg = document.createElement('div');
+  bg.className = 'sheet-bg';
+  bg.innerHTML = `<div class="sheet">${html}</div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
+  document.body.append(bg);
+  return bg;
+}
+const closeSheet = () => document.querySelectorAll('.sheet-bg').forEach(x => x.remove());
+
+async function parkSheet(target) {
+  parkTarget = target;
+  const p = target.id ? await dbGet('parking', target.id) : null;
+  if (!target.cat) target.cat = p ? catOf(p) : await kvGet('lastCat', '停車');
+  const buf = target.photo || (p && p.photo);
+  closeSheet();
+  sheet(`<h2>🧾 ${label(target.day)} 報帳</h2>
+    ${buf ? `<img src="${imgUrl(buf)}" alt="發票">` : ''}
+    <div class="chips" style="margin-bottom:12px">${CATS.map(c => `<button class="chip ${c === target.cat ? 'on' : ''}" data-act="cat" data-v="${c}">${c}</button>`).join('')}</div>
+    <input type="text" id="memo" maxlength="60" placeholder="說明（選填，例如：午餐、高雄港→安平港）" value="${esc(p ? p.memo || '' : '')}">
+    <div class="muted" style="margin-bottom:6px">點金額直接存；其他金額在下面打。</div>
+    <div class="amt">${AMOUNTS.map(a => `<button data-act="amt" data-v="${a}">${a}</button>`).join('')}</div>
+    <input type="number" inputmode="numeric" id="amt" placeholder="其他金額" value="${p && p.amount != null ? p.amount : ''}">
+    <div class="btns"><button class="btn primary" data-act="amtok">確定</button>
+    ${p ? `<button class="btn" data-act="rephoto">${p.photo ? '換照片' : '補拍發票'}</button><button class="btn danger" data-act="delpark">刪除</button>` : '<button class="btn" data-act="amtlater">金額之後再填</button>'}</div>`);
+}
+
+async function saveParking(amount) {
+  const t = parkTarget; if (!t) return;
+  const memo = ($('#memo') ? $('#memo').value : '').trim();
+  if (t.id) {
+    const p = await dbGet('parking', t.id);
+    p.amount = amount; p.cat = t.cat; p.memo = memo; if (t.photo) p.photo = t.photo;
+    await dbPut('parking', p);
+  } else {
+    const r = await getDay(t.day);
+    await dbPut('parking', {day: t.day, cat: t.cat, amount, memo, photo: t.photo || null, place: r.place, created: new Date().toISOString()});
+  }
+  await kvSet('lastCat', t.cat);
+  parkTarget = null; closeSheet();
+  toast(amount != null ? `✅ ${t.cat} ${amount} 元${t.photo ? '，發票已存' : ''}` : '✅ 發票已存，金額之後再填');
+  render();
+}
+
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.82));
+    return await b.arrayBuffer();
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// ================= 匯出 Excel(只用瀏覽器內建功能) =================
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files, type) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const d = new Date();
+  const dt = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dd = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    const nm = enc.encode(f.name), data = f.data instanceof Uint8Array ? f.data : new Uint8Array(f.data), crc = crc32(data), sz = data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true);
+    h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nm, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true);
+    c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + sz;
+  }
+  const size = central.reduce((a, b) => a + b.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], {type});
+}
+
+function xlsx(sheets) {
+  const X = s => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const W = s => [...String(s)].reduce((a, c) => a + (c.codePointAt(0) > 0x2e7f ? 2 : 1), 0);
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const pkg = 'http://schemas.openxmlformats.org/package/2006/relationships', ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files = [];
+  sheets.forEach(([, rows], n) => {
+    const cols = rows[0].map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(...rows.map(r => W(r[i] ?? ''))) + 3}" customWidth="1"/>`).join('');
+    const body = rows.map((r, y) => `<row r="${y + 1}">` + r.map((v, x) => {
+      const ref = String.fromCharCode(65 + x) + (y + 1), st = y === 0 ? 2 : 1;
+      return typeof v === 'number' ? `<c r="${ref}" s="${st}"><v>${v}</v></c>` : `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${X(v ?? '')}</t></is></c>`;
+    }).join('') + '</row>').join('');
+    files.push({name: `xl/worksheets/sheet${n + 1}.xml`, text: `${head}<worksheet xmlns="${ns}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${body}</sheetData></worksheet>`});
+  });
+  const ids = sheets.map((_, i) => i + 1);
+  files.push({name: '[Content_Types].xml', text: `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/>${ids.map(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="${ct}worksheet+xml"/>`).join('')}</Types>`});
+  files.push({name: '_rels/.rels', text: `${head}<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`});
+  files.push({name: 'xl/workbook.xml', text: `${head}<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets>${sheets.map(([nm], i) => `<sheet name="${X(nm)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`});
+  files.push({name: 'xl/_rels/workbook.xml.rels', text: `${head}<Relationships xmlns="${pkg}">${ids.map(i => `<Relationship Id="rId${i}" Type="${rel}/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('')}<Relationship Id="rId${ids.length + 1}" Type="${rel}/styles" Target="styles.xml"/></Relationships>`});
+  const side = ['left', 'right', 'top', 'bottom'].map(k => `<${k} style="thin"><color rgb="FFBBBBBB"/></${k}>`).join('');
+  files.push({name: 'xl/styles.xml', text: `${head}<styleSheet xmlns="${ns}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/></patternFill></fill></fills><borders count="2"><border/><border>${side}</border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`});
+  const enc = new TextEncoder();
+  return zip(files.map(f => ({name: f.name, data: enc.encode(f.text)})), ct + 'sheet');
+}
+
+// 報帳逐筆編號(依日期)，Excel、發票檔名、A4 PDF 用同一個編號
+function numbered(park) {
+  return park.map((p, i) => ({...p, no: i + 1, cat: catOf(p),
+    file: p.photo ? `${pad(i + 1)}_${p.day}_${catOf(p)}_${p.amount ?? '未填'}元.jpg` : ''}));
+}
+
+async function exportMonth(month) {
+  const days = await monthDays(month), park = await monthPark(month), s = summary(days, park);
+  if (!days.length && !park.length) return toast(`${month} 沒有紀錄`);
+  toast('產生檔案中…', 8000);
+  const dm = Object.fromEntries(days.map(r => [r.day, r]));
+  const exps = numbered(park);
+  const all = [...new Set(days.map(r => r.day).concat(park.map(p => p.day)))].sort();
+  const log = [], otl = [], pr = [];
+  for (const day of all) {
+    let first = [day, wk(day)];
+    const put = (kind, place = '', hours = '', fee = '', memo = '') => { log.push([...first, kind, place, hours, fee, memo]); first = ['', '']; };
+    const r = dm[day];
+    if (r) {
+      const kind = OFFICE_WORDS.some(w => r.place.includes(w)) ? '內勤' : (r.place ? '外勤' : '');
+      put(kind, r.place, '', '', r.note);
+      const ot = overtime(r);
+      if (ot) {
+        put('加班', '', num(ot.hours) + 'h', '', r.otNote || '');
+        otl.push([day, hhmm(ot.start), addDays(day, Math.floor(ot.end / 1440)), hm(ot.end), ot.hours, r.otNote || r.note]);
+      }
+    }
+    for (const p of exps.filter(p => p.day === day)) {
+      put(p.cat, '', '', p.amount ?? '', [p.memo, p.file ? `發票 #${p.no}` : ''].filter(Boolean).join('　'));
+      pr.push([p.no, day, p.cat, p.amount ?? '', p.memo || '', p.place || (r ? r.place : ''), p.file || '無']);
+    }
+  }
+  log.push(['合計', '', '', '', num(s.hours) + 'h', s.parkTotal, '']);
+  otl.push(['合計', '', '', '', s.hours, '']);
+  pr.push(['合計', '', '', s.parkTotal, '', '', `發票 ${exps.filter(p => p.file).length} 張`]);
+  const sheets = [
+    [`${month} 工作日誌`, [['日期', '星期', '類別', '地點', '加班時間', '金額(NT$)', '備註'], ...log]],
+    ['加班清單', [['開始日期', '開始時間', '結束日期', '結束時間', '時數', '加班原因'], ...otl]],
+    ['報帳明細', [['編號', '日期', '類別', '金額(NT$)', '說明', '地點', '發票檔名'], ...pr]],
+    ['報帳彙總', [['類別', '筆數', '金額(NT$)'], ...s.byCat, ['合計', park.length, s.parkTotal]]]];
+  const out = [new File([xlsx(sheets)], `${month}-報帳與加班.xlsx`, {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})];
+  const pics = exps.filter(p => p.file);
+  if (pics.length) {
+    out.push(new File([await receiptsA4(month, pics)], `${month}-發票A4.pdf`, {type: 'application/pdf'}));
+    out.push(new File([zip(pics.map(p => ({name: p.file, data: p.photo})), 'application/zip')], `${month}-發票原圖.zip`, {type: 'application/zip'}));
+  }
+  await share(out);
+}
+
+async function exportA4(month) {
+  const pics = numbered(await monthPark(month)).filter(p => p.file);
+  if (!pics.length) return toast('這個月沒有發票照片');
+  toast('產生 PDF 中…', 8000);
+  await share([new File([await receiptsA4(month, pics)], `${month}-發票A4.pdf`, {type: 'application/pdf'})]);
+}
+
+// ================= 發票排進 A4(每頁最多 9 張)，輸出 PDF =================
+async function receiptsA4(month, list) {
+  const W = 1240, H = 1754, M = 60, TOP = 150, GAP = 24, CAP_H = 46;     // A4 150dpi
+  const per = 9, pages = [];
+  const total = list.reduce((a, p) => a + (p.amount || 0), 0);
+  const [y, m] = month.split('-');
+  const nPages = Math.ceil(list.length / per);
+  for (let pg = 0; pg < nPages; pg++) {
+    const items = list.slice(pg * per, pg * per + per), n = items.length;
+    const [cols, rows] = n <= 1 ? [1, 1] : n <= 2 ? [2, 1] : n <= 4 ? [2, 2] : n <= 6 ? [3, 2] : [3, 3];
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#000'; g.textBaseline = 'alphabetic';
+    g.font = 'bold 44px "PingFang TC","Microsoft JhengHei",sans-serif';
+    g.fillText(`${y} 年 ${+m} 月　報帳發票`, M, 92);
+    g.font = '30px "PingFang TC","Microsoft JhengHei",sans-serif';
+    const right = `發票合計 ${total} 元・${list.length} 張・第 ${pg + 1}/${nPages} 頁`;
+    g.fillText(right, W - M - g.measureText(right).width, 92);
+    g.fillRect(M, 112, W - 2 * M, 3);
+    const cw = (W - 2 * M - (cols - 1) * GAP) / cols, ch = (H - TOP - M - (rows - 1) * GAP) / rows;
+    for (let i = 0; i < n; i++) {
+      const p = items[i], x = M + (i % cols) * (cw + GAP), yy = TOP + Math.floor(i / cols) * (ch + GAP);
+      g.strokeStyle = '#999'; g.lineWidth = 2; g.strokeRect(x, yy, cw, ch);
+      const url = URL.createObjectURL(new Blob([p.photo], {type: 'image/jpeg'}));
+      try {
+        const img = new Image(); img.src = url; await img.decode();
+        const bw = cw - 16, bh = ch - CAP_H - 16, k = Math.min(bw / img.naturalWidth, bh / img.naturalHeight);
+        const w = img.naturalWidth * k, h = img.naturalHeight * k;
+        g.drawImage(img, x + 8 + (bw - w) / 2, yy + 8 + (bh - h) / 2, w, h);
+      } finally { URL.revokeObjectURL(url); }
+      g.fillStyle = '#000';
+      g.font = `bold ${cols === 3 ? 24 : 28}px "PingFang TC","Microsoft JhengHei",sans-serif`;
+      let cap = `#${p.no}　${+p.day.slice(5, 7)}/${+p.day.slice(8)}　${p.cat}　${p.amount ?? '未填'} 元${p.memo ? '　' + p.memo : ''}`;
+      while (g.measureText(cap).width > cw - 16 && cap.length > 4) cap = cap.slice(0, -2) + '…';
+      g.fillText(cap, x + 8, yy + ch - 14);
+    }
+    const jpg = new Uint8Array(await (await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85))).arrayBuffer());
+    pages.push({jpg, w: W, h: H});
+  }
+  return pdf(pages);
+}
+
+function pdf(pages) {
+  const enc = new TextEncoder(), chunks = [], offs = []; let len = 0;
+  const put = x => { const u = typeof x === 'string' ? enc.encode(x) : x; chunks.push(u); len += u.length; };
+  const obj = (id, body) => { offs[id] = len; put(`${id} 0 obj\n`); body(); put('\nendobj\n'); };
+  put('%PDF-1.4\n%âãÏÓ\n');
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => put(`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] >>`));
+  pages.forEach((p, i) => {
+    const id = 3 + 3 * i, cs = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    obj(id, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${id + 2} 0 R >> >> /Contents ${id + 1} 0 R >>`));
+    obj(id + 1, () => put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(id + 2, () => { put(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`); put(p.jpg); put('\nendstream'); });
+  });
+  const size = 3 + 3 * pages.length, xref = len;
+  put(`xref\n0 ${size}\n0000000000 65535 f \n` + offs.slice(1, size).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(chunks, {type: 'application/pdf'});
+}
+
+async function share(files) {
+  const go = async () => {
+    if (navigator.canShare && navigator.canShare({files})) {
+      try { await navigator.share({files}); return true; }
+      catch (e) { if (e.name === 'AbortError') return true; if (e.name !== 'NotAllowedError') throw e; return false; }
+    }
+    for (const f of files) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
+    }
+    return true;
+  };
+  if (await go()) return;
+  // iPhone 規定分享要緊接在點擊之後，檔案準備太久會被擋：再點一次就好
+  const bg = sheet(`<h2>檔案準備好了</h2><div class="muted" style="margin-bottom:12px">${files.map(f => esc(f.name)).join('<br>')}</div><div class="btns"><button class="btn primary" id="shareNow">分享／儲存</button></div>`);
+  bg.querySelector('#shareNow').onclick = async () => { bg.remove(); await go(); };
+}
+
+// ================= 備份與還原 =================
+function b64(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+
+async function backup() {
+  const data = {app: 'punch', ver: 1, at: new Date().toISOString(),
+    days: await dbAll('days'),
+    parking: (await dbAll('parking')).map(p => ({...p, photo: p.photo ? b64(p.photo) : null})),
+    kv: (await dbAll('kv')).filter(x => x.k !== 'lastBackup')};
+  const name = `打卡備份_${today()}.json`;
+  await share([new File([JSON.stringify(data)], name, {type: 'application/json'})]);
+  await kvSet('lastBackup', new Date().toISOString());
+  render();
+}
+
+async function restore(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { return toast('這不是備份檔'); }
+  if (data.app !== 'punch') return toast('這不是打卡紀錄的備份檔');
+  if (!confirm(`用 ${String(data.at || '').slice(0, 10)} 的備份取代手機上現在的全部紀錄？\n（${data.days.length} 天打卡、${data.parking.length} 筆報帳）`)) return;
+  await new Promise((ok, no) => {
+    const t = DB.transaction(['days', 'parking', 'kv'], 'readwrite');
+    ['days', 'parking', 'kv'].forEach(s => t.objectStore(s).clear());
+    data.days.forEach(r => t.objectStore('days').put(r));
+    data.parking.forEach(p => t.objectStore('parking').put({...p, photo: p.photo ? unb64(p.photo) : null}));
+    data.kv.forEach(x => t.objectStore('kv').put(x));
+    t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error);
+  });
+  toast('✅ 已還原');
+  render();
+}
+
+// ================= 事件 =================
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.tagName === 'INPUT') return;
+  const d = b.dataset, a = d.act;
+  try {
+    if (a === 'tab') { S.tab = d.tab; if (d.tab === 'day') S.day = S.day || today(); window.scrollTo(0, 0); return render(); }
+    if (a === 'punch') return punch(d.kind);
+    if (a === 'go') { S.day = addDays(S.day, +d.k); S.showClaim = false; return render(); }
+    if (a === 'today') { S.day = today(); S.showClaim = false; return render(); }
+    if (a === 'mgo') { S.month = shiftMonth(S.month, +d.k); return render(); }
+    if (a === 'open') { S.day = d.day; S.tab = 'day'; S.showClaim = false; window.scrollTo(0, 0); return render(); }
+    if (a === 'rest') return update(r => { const def = [0, 6].includes(parseDay(r.day).getDay()) ? 1 : 0; r.holiday = +d.v === def ? null : +d.v; });
+    if (a === 'showclaim') { S.showClaim = true; await render(); const i = $('[data-act=claim]'); if (i) i.focus(); return; }
+    if (a === 'unclaim') { S.showClaim = false; return update(r => { r.claim = null; }); }
+    if (a === 'place') {
+      if (pendingFix && pendingFix.day === S.day && Date.now() - pendingFix.at < 30 * 60e3) { await touch('places', d.v, pendingFix.fix); pendingFix = null; toast(`📍 已記住「${d.v}」的位置`); }
+      else await touch('places', d.v);
+      return update(r => { r.place = r.place === d.v ? '' : d.v; });
+    }
+    if (a === 'addplace') {
+      const n = (prompt('新地點名稱') || '').trim().slice(0, 20); if (!n) return;
+      await touch('places', n, pendingFix && pendingFix.day === S.day ? pendingFix.fix : null); pendingFix = null;
+      return update(r => { r.place = n; });
+    }
+    if (a === 'tag') {
+      await touch('tags', d.v);
+      return update(r => { const it = r[d.f] ? r[d.f].split('、').filter(Boolean) : []; const i = it.indexOf(d.v); i >= 0 ? it.splice(i, 1) : it.push(d.v); r[d.f] = it.join('、'); });
+    }
+    if (a === 'addtag') {
+      const n = (prompt(d.f === 'otNote' ? '加班內容' : '工作內容') || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!n) return;
+      if (n.length <= 14 && !n.includes('、')) await touch('tags', n);
+      return update(r => { const it = r[d.f] ? r[d.f].split('、').filter(Boolean) : []; if (!it.includes(n)) it.push(n); r[d.f] = it.join('、'); });
+    }
+    if (a === 'cleartag') return update(r => { r[d.f] = ''; });
+    if (a === 'snap') { parkTarget = {day: S.day}; return $('#photo').click(); }
+    if (a === 'cat') { if (parkTarget) parkTarget.cat = d.v; document.querySelectorAll('[data-act=cat]').forEach(x => x.classList.toggle('on', x === b)); return; }
+    if (a === 'a4') return exportA4(S.month);
+    if (a === 'claimed') { await kvSet('claimed-' + S.month, d.v === '1' ? today() : ''); return render(); }
+    if (a === 'parkonly') return parkSheet({day: S.day});
+    if (a === 'editpark') return parkSheet({day: S.day, id: +d.id});
+    if (a === 'amt') return saveParking(+d.v);
+    if (a === 'amtok') { const v = $('#amt').value.trim(); if (!/^\d{1,5}$/.test(v)) return toast('請點金額或輸入數字'); return saveParking(+v); }
+    if (a === 'amtlater') return saveParking(null);
+    if (a === 'rephoto') { closeSheet(); return $('#photo').click(); }
+    if (a === 'delpark') { if (!confirm('刪除這筆停車費？')) return; await dbDel('parking', parkTarget.id); parkTarget = null; closeSheet(); toast('已刪除'); return render(); }
+    if (a === 'delday') { if (!confirm(`刪除 ${label(S.day)} 的打卡紀錄？（報帳不會刪）`)) return; await dbDel('days', S.day); toast('已刪除'); return render(); }
+    if (a === 'export') return exportMonth(S.month);
+    if (a === 'backup') return backup();
+    if (a === 'restore') return $('#restore').click();
+    if (a === 'gps') { await kvSet('gps', d.v === '1'); return render(); }
+    if (a === 'delopt') { if (!confirm(`刪除選項「${d.v}」？（已記錄的資料不受影響）`)) return; await kvSet(d.k, (await kvGet(d.k, [])).filter(x => x.name !== d.v)); return render(); }
+  } catch (err) {
+    console.error(err);
+    toast('⚠️ 沒有成功：' + (err && err.message || err), 5000);
+  }
+});
+
+document.addEventListener('change', async e => {
+  const t = e.target, a = t.dataset.act;
+  try {
+    if (a === 'time') return setTime(t.dataset.f, t.value);
+    if (a === 'pick' && t.value) { S.day = t.value; S.showClaim = false; return render(); }
+    if (a === 'claim') { const v = t.value.trim(); return update(r => { r.claim = v === '' ? null : Math.max(0, Math.min(24, parseFloat(v))); }); }
+    if (t.id === 'photo' && t.files[0]) {
+      const target = parkTarget || {day: S.day};
+      target.photo = await shrink(t.files[0]); t.value = '';
+      return parkSheet(target);
+    }
+    if (t.id === 'restore' && t.files[0]) { const f = t.files[0]; t.value = ''; return restore(f); }
+  } catch (err) {
+    console.error(err);
+    toast('⚠️ 沒有成功：' + (err && err.message || err), 5000);
+  }
+});
+
+// 從背景切回來、跨過午夜時，把「今天」更新
+let shownToday = today();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && today() !== shownToday) {
+    if (S.day === shownToday) S.day = today();
+    shownToday = today(); render();
+  }
+});
+
+(async () => {
+  DB = await openDB();
+  if (!(await kvGet('seeded', false))) {
+    await kvSet('places', DEF_PLACES.map((name, i) => ({name, used: '', coords: []})));
+    await kvSet('tags', DEF_TAGS.map(name => ({name, used: ''})));
+    await kvSet('seeded', true);
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  render();
+})();
+</script>
+</body>
+</html>
